@@ -1,0 +1,31 @@
+const GOOGLE_SCRIPT_URL = https://script.google.com/macros/s/AKfycbzpGqxR7ImvKmJWiovnwYFjmXTB9qjNDGnxF4UacGJ00dqFRPgDXbb0C2e4X4qTiy-1/exec;
+
+async function kirimKeSpreadsheet(payload) {
+  try {
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    console.log("Data terkirim ke Google Sheets!");
+  } catch (err) {
+    console.error("Gagal mengirim data:", err);
+  }
+}
+
+kirimKeSpreadsheet({
+  tipe: "absensi",
+  kelas: currentClass,
+  nama: namaSiswa,
+  tanggal: tanggalHariIni,
+  status: "Hadir"
+});
+
+kirimKeSpreadsheet({
+  tipe: "nilai",
+  kelas: currentClass,
+  nama: namaSiswa,
+  materi: namaMateri,
+  skor: skorAkhir
+});
