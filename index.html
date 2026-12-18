@@ -65,23 +65,14 @@
       <div class="max-w-4xl mx-auto">
 
         <!-- 1. MATERI & VIDEO -->
+        <!-- 1. MATERI & VIDEO -->
         <section id="sec-materi" class="content-sec">
           <h2 class="text-2xl font-bold text-slate-800 mb-1">Materi Pembelajaran & Video</h2>
           <p class="text-sm text-slate-500 mb-6">Bab 1: Eksponen dan Logaritma • Kelas <span class="class-label">X-1</span></p>
 
-          <div class="bg-white rounded-xl shadow-sm p-5 mb-6">
-            <div class="aspect-video w-full rounded-lg overflow-hidden bg-slate-900 mb-4">
-              <iframe class="w-full h-full" src="https://www.youtube.com/embed/N0P1zF3W1mI" title="Video Pembelajaran Matematika" frameborder="0" allowfullscreen></iframe>
-            </div>
-            <h3 class="text-lg font-bold mb-2">Ringkasan Konsep Dasar Eksponen</h3>
-            <p class="text-slate-600 text-sm leading-relaxed">
-              Eksponen (pangkat) adalah perkalian berulang dari suatu bilangan yang sama. Jika <b>a</b> adalah bilangan real dan <b>n</b> adalah bilangan bulat positif, maka <b>a<sup>n</sup> = a × a × ... × a</b> sebanyak <b>n</b> faktor.
-            </p>
-            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-              <div class="bg-indigo-50 p-3 rounded-lg border border-indigo-100"><b>Sifat 1:</b> a<sup>m</sup> × a<sup>n</sup> = a<sup>m+n</sup></div>
-              <div class="bg-indigo-50 p-3 rounded-lg border border-indigo-100"><b>Sifat 2:</b> a<sup>m</sup> : a<sup>n</sup> = a<sup>m-n</sup></div>
-              <div class="bg-indigo-50 p-3 rounded-lg border border-indigo-100"><b>Sifat 3:</b> (a<sup>m</sup>)<sup>n</sup> = a<sup>m×n</sup></div>
-              <div class="bg-indigo-50 p-3 rounded-lg border border-indigo-100"><b>Sifat 4:</b> a<sup>0</sup> = 1 (untuk a ≠ 0)</div>
+          <div id="materiContainer" class="space-y-6">
+            <div class="bg-white rounded-xl shadow-sm p-6 text-center text-slate-400 text-sm">
+              <i class="fa-solid fa-spinner fa-spin mr-2"></i> Memuat materi dari Google Sheets...
             </div>
           </div>
         </section>
@@ -237,17 +228,50 @@
     let dataSiswaPerKelas = {};
 
     // Ambil daftar nama siswa dari Google Sheets (sheet "Absensi")
+    // Ambil daftar nama siswa & materi dari Google Sheets
     async function muatDaftarSiswa() {
       try {
         const res = await fetch(GOOGLE_SCRIPT_URL);
-        dataSiswaPerKelas = await res.json();
+        const data = await res.json();
+        dataSiswaPerKelas = data.siswa || {};
         updateDropdownSiswa();
+        renderMateri(data.materi || []);
       } catch (err) {
-        console.error("Gagal memuat daftar siswa:", err);
+        console.error("Gagal memuat data:", err);
         const errOpt = `<option value="">Gagal memuat data (cek Deploy Apps Script)</option>`;
         document.getElementById('absenNama').innerHTML = errOpt;
         document.getElementById('phNamaSiswa').innerHTML = errOpt;
+        document.getElementById('materiContainer').innerHTML =
+          `<div class="bg-rose-50 text-rose-600 p-4 rounded-xl text-sm">Gagal memuat materi. Pastikan tab <b>Materi</b> sudah dibuat dan Apps Script sudah di-deploy ulang.</div>`;
       }
+    }
+
+    // Ubah link YouTube biasa menjadi format embed & render kartu materi
+    function formatYouTubeEmbed(url) {
+      if (!url) return null;
+      const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+      return match ? `https://www.youtube.com/embed/${match[1]}` : null;
+    }
+
+    function renderMateri(list) {
+      const container = document.getElementById('materiContainer');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-xl shadow-sm p-6 text-center text-slate-400 text-sm">Belum ada materi yang ditambahkan guru di sheet <b>Materi</b>.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(m => {
+        const embedUrl = formatYouTubeEmbed(m.link);
+        const mediaHtml = embedUrl
+          ? `<div class="aspect-video w-full rounded-lg overflow-hidden bg-slate-900 mb-4"><iframe class="w-full h-full" src="${embedUrl}" title="${m.judul}" frameborder="0" allowfullscreen></iframe></div>`
+          : (m.link ? `<a href="${m.link}" target="_blank" class="inline-flex items-center gap-2 mb-4 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 px-4 py-2 rounded-lg text-sm font-semibold"><i class="fa-solid fa-up-right-from-square"></i> Buka File / Link Materi</a>` : '');
+        return `
+          <div class="bg-white rounded-xl shadow-sm p-5">
+            ${mediaHtml}
+            <h3 class="text-lg font-bold mb-2">${m.judul}</h3>
+            <p class="text-slate-600 text-sm leading-relaxed whitespace-pre-line">${m.ringkasan}</p>
+          </div>
+        `;
+      }).join('');
     }
 
     function updateDropdownSiswa() {
