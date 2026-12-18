@@ -143,8 +143,10 @@
 
           <!-- Form Mulai Ujian -->
           <div id="phStartCard" class="bg-white rounded-xl shadow-sm p-6">
-            <label class="block text-sm font-semibold mb-2">Nama Siswa (Wajib diisi sebelum mulai)</label>
-            <input id="phNamaSiswa" type="text" placeholder="Masukkan nama lengkap Anda..." class="w-full border rounded-lg px-3 py-2 text-sm mb-4">
+            <label class="block text-sm font-semibold mb-2">Pilih Nama Siswa (Wajib dipilih sebelum mulai)</label>
+            <select id="phNamaSiswa" class="w-full border rounded-lg px-3 py-2 text-sm mb-4 bg-white">
+              <option value="">Memuat daftar siswa dari Google Sheets...</option>
+            </select>
             <p class="text-xs text-slate-500 mb-4">• Waktu pengerjaan: 15 menit • Nilai akan otomatis dikirim ke rekap guru (Google Sheets).</p>
             <button onclick="mulaiPH()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold">
               Mulai Penilaian Harian
@@ -178,7 +180,9 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
                 <label class="text-xs font-semibold text-slate-500">Nama Siswa</label>
-                <input id="absenNama" type="text" placeholder="Ketik nama lengkap..." class="mt-1 w-full border rounded-lg px-3 py-2 text-sm">
+                <select id="absenNama" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                  <option value="">Memuat daftar siswa...</option>
+                </select>
               </div>
               <div>
                 <label class="text-xs font-semibold text-slate-500">Tanggal</label>
@@ -230,6 +234,31 @@
     let currentClass = "X-1";
     let timerInterval = null;
     let timeLeft = 900; // 15 menit
+    let dataSiswaPerKelas = {};
+
+    // Ambil daftar nama siswa dari Google Sheets (sheet "Absensi")
+    async function muatDaftarSiswa() {
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL);
+        dataSiswaPerKelas = await res.json();
+        updateDropdownSiswa();
+      } catch (err) {
+        console.error("Gagal memuat daftar siswa:", err);
+        const errOpt = `<option value="">Gagal memuat data (cek Deploy Apps Script)</option>`;
+        document.getElementById('absenNama').innerHTML = errOpt;
+        document.getElementById('phNamaSiswa').innerHTML = errOpt;
+      }
+    }
+
+    function updateDropdownSiswa() {
+      const list = dataSiswaPerKelas[currentClass] || [];
+      const optionsHtml = list.length > 0
+        ? `<option value="">-- Pilih Nama Anda --</option>` + list.map(n => `<option value="${n}">${n}</option>`).join('')
+        : `<option value="">Belum ada data siswa di kelas ${currentClass}</option>`;
+
+      document.getElementById('absenNama').innerHTML = optionsHtml;
+      document.getElementById('phNamaSiswa').innerHTML = optionsHtml;
+    }
 
     // Fungsi kirim data ke Google Sheets
     async function kirimKeSpreadsheet(payload) {
@@ -292,6 +321,7 @@
       currentClass = cls;
       document.getElementById('activeClassBadge').innerText = cls;
       document.querySelectorAll('.class-label').forEach(el => el.innerText = cls);
+      updateDropdownSiswa();
       renderAbsensi();
     }
 
@@ -335,7 +365,7 @@
     function mulaiPH() {
       const nama = document.getElementById('phNamaSiswa').value.trim();
       if (!nama) {
-        alert("Silakan isi Nama Lengkap Anda terlebih dahulu.");
+        alert("Silakan pilih Nama Lengkap Anda terlebih dahulu.");
         return;
       }
       document.getElementById('phStartCard').classList.add('hidden');
@@ -402,7 +432,7 @@
       const status = document.getElementById('absenStatus').value;
 
       if (!nama || !tanggal) {
-        alert("Mohon lengkapi Nama Siswa dan Tanggal!");
+        alert("Mohon pilih Nama Siswa dan Tanggal!");
         return;
       }
 
@@ -449,6 +479,7 @@
     document.getElementById('absenTanggal').valueAsDate = new Date();
     renderLatihan();
     renderAbsensi();
+    muatDaftarSiswa();
   </script>
 </body>
 </html>
